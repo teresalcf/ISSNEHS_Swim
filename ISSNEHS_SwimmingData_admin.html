@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>伊藤萬實中校 — 教練團管理後台</title>
+  <title>伊藤萬實中校 — 教練團管理頁面</title>
   <style>
     :root { --primary: #1f3864; --primary-light: #2f5597; --border: #d0dcf0; --text: #1e293b; }
     * { box-sizing: border-box; }
@@ -72,12 +72,36 @@
     td.note-cell { white-space: pre-line; text-align: left; max-width: 240px; }
     .section { display: none; }
     .section.active { display: block; }
+    .swimmer-select-header {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .select-all-label {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 13px;
+      font-weight: bold; color: var(--primary); cursor: pointer; user-select: none;
+      background: #e0ecff; padding: 3px 10px; border-radius: 6px; border: 1px solid #93c5fd;
+    }
     .swimmer-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px 0; }
     .chip {
       padding: 5px 10px; border: 1px solid #94a3b8; border-radius: 20px;
       cursor: pointer; font-size: 12px; background: #f8fafc; user-select: none;
     }
     .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: bold; }
+
+    /* 1-16. 狀態切換開關膠囊樣式 (N=黃色, Y=綠色, D=深藍色) */
+    .flag-toggle {
+      display: inline-flex; border-radius: 999px; overflow: hidden;
+      border: 1px solid #cbd5e1; background: #f1f5f9; padding: 2px; gap: 2px;
+    }
+    .flag-opt {
+      border: none; background: transparent; padding: 3px 9px; font-size: 12px;
+      font-weight: bold; border-radius: 999px; cursor: pointer; color: #64748b;
+      transition: 0.15s;
+    }
+    .flag-opt:hover { background: rgba(0,0,0,0.06); }
+    .flag-opt.active-N { background: #facc15; color: #713f12; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .flag-opt.active-Y { background: #16a34a; color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .flag-opt.active-D { background: #1e3a8a; color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
     #login-box { max-width: 360px; margin: 80px auto; text-align: center; }
   </style>
 </head>
@@ -85,7 +109,7 @@
 
 <div id="login-box" class="card">
   <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAABwCAYAAADG4PRLAAAVCklEQVR42u2de5BdRZ3HP919Hvc1r0weZIZMTCAJcSsgD4GAEtBFVJYySJZH6dZilYqlFOqqlH8Y162C9UGQgl1c11oTgRUUxWUhKG83slESNA9AiKiEQBJm805m5j7O6e7f/nHnjgMESCaZuXPDPVVTk7pzb98+/env79V9Oooj4BIRGcnnlFKq0e9dvRVAHclgVRNaY8NUTWiNDVM1oTU2TNUE19ggVRNcY4NUTXCNDVI1wTU2SN2E19j3rJvwGvveVRNcY5tU3YTX2GrUTXiNDVE34TU2RN2E19gQdRNeY0PUTXiNDVE34TU2RN2E19gQdRNeY0PUTXiNDVE34TU2RN0cssa+dFN9ja1C3YTX2BB1E15jQ2z6wCPZBzbVN/5V2FTgkarApvoaQ4XBWHXCe0+tH1prjoAnu8bFpUZbfbWmXg1MRJoQDxbWfgZs1BXonEMpxcqVK9m5cyciwjHHHMPxxx/fhDgaCjzc6qs1d+KJJ/Lkk08CcMUVV/Dd734X5xzGmKH3HCrQ4Wp/dTve++Ez+ZC+Y3/t10uFwSh/2dDvbDaL1tWYKQzD/frHIAgOy/e9om3xKNTQdx+Oe0qSBGMMxpi6K3DMghgRGVLBq0XuvUdrzZe//GUee+wxjDE45w7+ZoKANE255OKL+eznPof1DuVBB5qvf+Pr3HvPvYRhiLX2oNuu9em8885j8eLFWGvHH8B6pA4iQhiGVCoVbrvtNrZu3XrIbc6d93YAksShtCYL3LrsFjY894dDbru7u7uuJlREZLgZDRgnl1KKlpYWjDForfHej0iFABmnEBFi41EhCNDWMqFq9rTCeRlx2zVTPF6Cr3EDsAasNrDOOWbMmEFPT89QJPumg2sMpXKJY2fPRinFs8V+du4rsWDaNBI3MNhOhHMJ3d3dHHvssQfettaUy2Xmzp3LeKpxBOOx8hIM+pvPfOYzfOELXziYpAUBFIafb97DzU+9xNUn9rxiwMPAYC1ccsklXH/99SPqX5qmdVXgcDM6dgqU1/7b4VGiQYH1fijISQdVuGTJEpYuW4p3fr8DptAowNca9Yb2tizzPv+PrI6n8aV53Zx1VJ4BUhRx9V02AeCWW27h/vvvx3t/wDCy2SxLlizh7LPPHrEJblwTqmQYv6pSrBW8doSiEQcZFaCMIVaGilH09vbS29t70F8VPXA/S779Dd5bCLEVyGuDl4QgCFBaEwSKnTt3snPnzoNu+6c//SnnnHPOuDGjwdiZT/Ua5cSBxxhNgmenT9k7UESco4LDH0TLMSBGE4URxSThQ/Nm8d6OHP9X3EtLkCPAsmvnDqy12BH0XGtNEARYa8lms+MCXM2MBqP8JUMWc/gckdBQRnhy9wDP7PWs3Lyb7SkctfAq9J/Wo4IcTrs3NckKISz3sWXVg7jyPipSNcPbBxL2WE8u9ITaE5qQxf/0VR5f/TsiE8ABztdKpcKdd97JwMDAUB5bM/Pe+6FcsJ7+cHQBUh0ro2D4PW7YA3+3ehsrX95LLp7IPt1JmJSYfdw84pmTybsWvEmQN2xbqJiAqG8H29b9L7a4D3w1sX50Uz/PrtrCX7XkOKVT0RbvZfbck3nb0TPwoSbEvMopv3biaa3p7+9n+fLlDAwMvFb1cXzk+cBq7dPjBTyKQDm0DtlWKVIRQaEQoHdfmT0DER19CbkV32Ni11w47h2s+fbV7HvxKQIUnjdXiUcBgkFVb8V7UIpyZPjTvhIb7ryL/8p30nrmKaz95CepbF0z4hz11XXaRx99lE2bNnHhhRfS3t5et8L84VWgpCReI0A2cGyzwvJNO1jxxx30lmMMggXKOqQjl2fP3f/BM3fdSKGzm3d944foMAKl8FrjDyjK08NAKrxoECE0eTK/eYhVN32ebFTg9Ok/w0yagOnVBCrASYqgUKJRKLwSUNXWDOARXC2wFT8ER0QwxrBlyxbOPfdcvPesW7eOG2+8Ee99XUprhxWg94pIeVKjeLR3H999ZieP7ImYGLTiMwUiE6NxhDqi5AXd3kZoDJnOqcRhHhNmiRG0jrEir5ODVMMhpRQYg/YKcKAt3giRtKA6W4mNEMctBB3d9Gci8lLCiiBBhPbgFSgRtAJlFYm3OIT0DXI/gKlTpxIEAZ2dnWzfvp22trb6VrAOWwQq1Vn852I/y/64j59uLLErzODimEllR0fvVtJKH2U9QLa9i20TuiAtEv9hPUzpxrR3E2x+lvzAHko6Q0CKDKYeatCkGqVQKFIB5x2BTYl9dbUh1QanIK8L7JrWQ6gL8KfV7ChMgJknUNj8BK3lfvJkqaDQzqJcie72DAumt3BMztCBJU3AEoKpxc0KpcBaSy6XZd68E8jlsmzYsIEXNm7k7HPOIZPJ1M2EHjBAqYYkQ+lcbWjxCqcdgTKs6N3LN9dsYXXSgs4WiFAYB9Y4CIWUHHhLp3MMWM9A5OnSOfY5S2ItPgoJlUcpQdBkvcEpQSlPiKI/9aTOMjGE7hzMzCb0ZBSzO1ppjyO8BpylLymzLzUUKwP8sS9l00CGTUnM3rTEZq8pRBkKOiQCxKV0BX2cNTHkvGM6eWfOkHmzKoxWBKZqvKxzGG1eEaQxLPoenv8OJVPVPyBKIXiUKJQoUG7wc69q73AAdOJQIoP1E8CHWBEiJQwYy9INu/nOnxL2mhbCwOBFqqZOQJQg4gA9tIvKKQ0I2nus8hQI6BdHn4GCNYRU8EYTuZDEFjEywLwMnH90G2dMzdCTC+nM5A7EsJPaMjuKwpP9FX7Zu48ntlvWFg2lMKYQRFTEkS0JxqTMziac253nPZNzHNce0BF4vAvxGMRZlFaIDqrVIuUJjUYPWgYRkCHdVjm9ih+iBis/XqGU4HBYNNoFaFK8UQQYzAGuXx64CfUWJwarFFpVKymBwG5R/PNvX+Y/tzhoayW2rxdBqv2G7gLsJGUimgyOEh7jQ5RTlFyJibHnpIJj4Yx2TpuSpzsQtAheQtTgJKi2o4aVC6oVURHBpQ4VAsoTEGKV44VKyq9f7ufe53exri9is8kwIc6TOEu/T2lPikwNKrwtG/PennZO6YyZkQvpyASEwyYGOMDjRPC+GmWDRtTgbwHxf+lPFaCgtRCIBzEoZVBaIwq8F5xP0UYIVHyYTahUSDEob1BpGR0ZtqSOf1j1Eg/vKjAljtlDSqCzb5hj7Xf5x4LX0B8I1ibkEsukuMR7jgq5tGcCx7dnibXGicd5AQxeaWL9xkdNCYL1DkQjeJAyOIhMHgLFbrE8tWOAHz6zm3v3OIhj2kzMXmIqNmXAeXJSYqoqMiUK6ClEvL01YG5HgSlZQz6E1jiiLQqJxWMG/aBRijfumUdIKaMZqAi9/RWe2rWTaTnDaVOOAgxhoA83QItDgfdo79lkLZ97fAvr9uWp5EOUMwQOZD+htAyPHmsJ/mASoJRCvGNvCj7t5/hswod62rhwegvH5AKM8gw4DyolIxpNhFUaUIRGv6nfTlyKEY1RCqftoFkLseJQOEIT0ucstz+/jxv+sIuNuo0ppkDkEoz2YGDAe8pe4W1K5B0aIWdgkk7JGmiNFLkAsEJLNsOEbEg+8ORCRaZ206paPiyi2FuBvQOOLbv20VdJaY8qnHVUC5fM6aZlUH1haA4vQO+EsnJkPPSh+Oxv/8xd2yIm5joppRYvQmIUuUHzilQHMEAR+wCNpkiZsnIUVEheNCWBPS7FSz/nTixw+bGdnDopoBOPEU3qHUo0Rg2GULoaESoRPGCUPoB+e9DVFfSqPx7qXLU8JgonCXEQsnpXhX9as4Wn+gJ0LoPzirKOiEVTUhAjGFW9r4zzBF6xBUvkPFk0iQQoBNEWK5YAT+KrysQmpM5SQNEVKaYX4O0TIuZ1tTJ/cgfTAgMCVjxKHdi9HVwQYyHVjljB4nVb+c4mTUsuQ+QcgdJUqhMQLbW6mQIPWkOqPE4rjNeIFaw4imLpCFNOaxH+fmYb+ZefY8/zG5g1dx7HzjmeKNRjdpipdYJTQqw9G0uWrz7xMr8ot+ANtFU0VnlQGhk2qF6EivJEWpMXT0VBWStarGCcougtzleIAsOMyDM3dhzTEjF3agszCgE9cUBLEAz6Uo0XQY8gDTngRF7wZLTmZ5u3c+uLA2QyU7ECLggBj0eo4LDKYZRBDaYcCk2fF9IkZUKa0mUCjsl7FkwNeFd3B/NaMkQ64Mqv38b3/v17eGX5/fqnmHPc3KHNTqO9TmmUJ9XQXx5gRraNd214lAd/tpKjPvtV+iRHUWsKGOxgqKSBohY8QmfZsSvQ7FCaCf0pnhJBznN6h/C+ziwnTSowJRsyKQ7JqsFZjqaoEvqdx3hFHOgRwTs4H+hT9lZKfP7Xf2ZNfwuJDthjwYvGBQaHYMQQeY0Wh8ERKk9WJ3ToDDNzIW+fCqdNK/COXECb0UBA6hRIGRHFglPfRX+lzC8eeoCjjpqCVnooQR49kIKIJVWKivPEOmTB/NPYsaePBT94kDu2Ce1xDjU412u+2wGZwciz16VM9wOcM8Fw1rQs75gUMy2XIycGUWn1E17hnKOiq3lkLBrlVXVp7RC2Ux4wQOs9SWLZ5hK2e0XFK7b1ldlVsRTFUK44xEMcRGRDT0Z5clFAZz5icij05ENadQjeY71DROGMIaBCgGZXXz8PLr+fi//2MnQ0dg9NCZCKI7AeHYZs2vQSM2fM5IrPfJLr/uVmLv7lS6zuiwgzIcorIoGKVigvBNqzJy0zLyzz5eNbOXdqB3F1ewGWakpgjAEVomorIOKqKcOgTw4ApUdeQz1g9EZrcpmItxHytpp3astxMCbYCWgMga7WqUIFQkSlbJnQ1smlH/kI69etZ9XqVfzqV79i3bp1nHHGGXzxi19k1qxZQysDh3uZOUBjvSMU4bkNz+LFUioWWb/ifzgvaGNr1M0OD1aEGEXRe3IqYKBS5K/b+7nu5OlMzwfgwSsD2qC1oDFozCsqV0qCYSG5HHTKtd+V3YO5vIh4X/1xXsR5P/RTfd0Pe636Hu9fp63Bz4iI/O53v5Pzzz9fAGlpaZFFixbJ6aefLoC8+93vHnr/aF8f+9jHBKWkkM3IKe84RSZPnizvXPxvMvPBXXL0z7dL9oHdMuMXO2XivVvkgoefk+2lsljrpFROxTkrY33pkcxYNRhoagVaqaGf6utq2GvV9+xPNNbaQf9W3bx08sknc99993HNNdfwwgsv8JOf/ISuri4Apk+f/ooV/sO3elJdXb/77ru5/PLL+dQVn2LZsmUgwqeuvIrVa1chSQm36r+Z1aappBW6nKfoEmbEJb512jQ6ooDEe0Ij+HqtzI/1rKkpqVgsymWXXSaAXHvttfLQQw/Jpz/9aRERWblypWQyGfnwhz8sW7ZsqSrbucPaD2urirnvvvtqtkw+tPBDcuWnrpR7l/9CHl/zGwHkRz/+kdyxLZHWu/4sMx7YLZ13Py93bdotIk76koqUbUUq1or3Y6vAugB0zon3XpYvXy7z5s0TQO68804REXnkkUckn8/LRRddJF1dXXLVVVcNM7V+1CbS9u3b5aMf/ajEcSyPr3pcliz5tiy57nqZd/wJctIJJ4o4J1uTPjnrkY3Sec9WOeOBjbI1ScS6RFyaiLVWKs6LODmyAdYUtHbtWgEkn8/L0qVL5Y477pArr7xSOjs7Zf78+bJs2TKZP3++nHnmmeKcO+zK258K16xZI1OnTpVSqSQ33/yv0tHRIW1tbfLMs89Kaq2IK8otL2yXrh8/LVeuelHK4odignpdf9mTMFaLj4M+Ip/PM3v2bFasWEEmk+Gyyy7DWktPTw/f//73ufzyy3nyySc588wz0VqP+h5MEeHpp58mn8+TyWTYvn0HxWKRu+66i7nHHYe1Fu8i/qa7g5MLnpktATFqaMlsXOwxHEv/Vy6X5eWXX5bf//738olPfEIee+wx6erqkgsvvFBERM477zyZNWuWFIvFUTOftStNUxER+da3viXvf//7ZevWrZLNZmXhwoXVvw8qNBl8370bt8pP/vDSmEXFb6bAoA6ThSAImDRpEt/85jdZvHgx06ZNQ2vNokWLuP3229m8eTP3338/cRwPbfEb7Wvbtm28+OKLfPCDH2TixIkUCoVXbLtXBlKX8p6p7RSdJnGeyNT/lBY9aNrG8j/BwhjD2rVrOfroo5k2bRrXXHMNp5xyCgsWLOC2227j6aefZubMmVhrxwQeVB8OfeaZZzj77LO5+eabKZVK1dM0an9XhlAH5KIME3Mxga6v8awx0/VQIMDGjRu56KKLWLFiBddeey233nor119/PXEcc/HFF/P8888ThuErnm0fLb8sIpxwwglcffXV3HDDDSRJsh+/q/6SAMOIi8/je1/oQYJctGgRSZJwzz338IMf/ICbbroJgNbWVoIgGJMHSGqHLFxyySVceumliAj9/f3j5umjAwaolDp8WwzfyGZrPfSs+RNPPMHHP/5xCoUC73vf+6rl1bY2Hn74YXp6ekjT9DUHIoxmdJwkCVEU0dHRccgHLoyF+ayLCa09X97a2sp1113HnDlzeO6555g/fz4dHR0sWrSIk046qS4DU9tZXa9d1iMOYsYaYO2oLWst1lrOOussrr766qFHnj/wgQ+wevXqMfGBr1cjnTRp0qjUX0cV4Fj//6+1s1bSNOUrX/kKX/rSl7jppptYv349F1xwAb29vUNBxlhfmUxmXAJ8NaO6JjK1POv222/HGMPChQtpaWnh7rvvZtu2bSxduhSl1JgHFEmSUCqVGiuIqdNsGgpcbrzxxqHzYk499VS+9rWv0dra+or3jVV/5syZw+TJk8esiHBIfX690lq9Uova71oNtM6nQYyrw/jqclrhSAZLKTU2O9LeoC+NoL7XVWA9Vdi8Dlx9dQ9imtco5oGqeRLruFdfU4FHsgKbKhz/6msq8EhXYFOF41t9B6zAJsTxCe+gTGgT4viD1/SBbwUf2FTh+FXfiBTYhDh+4I3YhDYhjg94h+QDmxDrD++Qg5gmxPrCOyxRaBNifcdOj5eONOHVEWATYv3GSo/XjjXh1QFgE+LYj41ulI424b1Ou6Pd8bf65qjRnsy60W/grQxvTAC+VSGO1T2P+cAe6SZ1rCdr3ZRxpIGsl5Wpu2lrdJD1dg/jxjc1Gsjx4tfHZXAxXmGOx2Bs3EeH9YY53iPohgrvxwpmI6U9R0R+NlKwR0J++v+JZhXLt729HwAAAABJRU5ErkJggg==" alt="ISS 實中 Logo" style="width:64px; height:64px; border-radius:50%; margin-bottom:8px; border:2px solid #cbd5e1;" />
-  <h2 style="color:var(--primary); margin-top:0;">教練團管理後台</h2>
+  <h2 style="color:var(--primary); margin-top:0;">教練團管理頁面</h2>
   <p style="color:#64748b; font-size:13px;">請輸入教練團共用 PIN 碼以載入資料</p>
   <input type="password" id="pin-input" placeholder="輸入 PIN 碼..." style="width:100%; padding:10px; margin-bottom:12px; text-align:center; font-size:16px;" onkeydown="if(event.key==='Enter') login()" />
   <button class="btn" style="width:100%; padding:10px;" onclick="login()">登入管理系統</button>
@@ -97,7 +121,7 @@
     <div class="header-top">
       <div class="brand-box">
         <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAABwCAYAAADG4PRLAAAVCklEQVR42u2de5BdRZ3HP919Hvc1r0weZIZMTCAJcSsgD4GAEtBFVJYySJZH6dZilYqlFOqqlH8Y162C9UGQgl1c11oTgRUUxWUhKG83slESNA9AiKiEQBJm805m5j7O6e7f/nHnjgMESCaZuXPDPVVTk7pzb98+/env79V9Oooj4BIRGcnnlFKq0e9dvRVAHclgVRNaY8NUTWiNDVM1oTU2TNUE19ggVRNcY4NUTXCNDVI1wTU2SN2E19j3rJvwGvveVRNcY5tU3YTX2GrUTXiNDVE34TU2RN2E19gQdRNeY0PUTXiNDVE34TU2RN2E19gQdRNeY0PUTXiNDVE34TU2RN0cssa+dFN9ja1C3YTX2BB1E15jQ2z6wCPZBzbVN/5V2FTgkarApvoaQ4XBWHXCe0+tH1prjoAnu8bFpUZbfbWmXg1MRJoQDxbWfgZs1BXonEMpxcqVK9m5cyciwjHHHMPxxx/fhDgaCjzc6qs1d+KJJ/Lkk08CcMUVV/Dd734X5xzGmKH3HCrQ4Wp/dTve++Ez+ZC+Y3/t10uFwSh/2dDvbDaL1tWYKQzD/frHIAgOy/e9om3xKNTQdx+Oe0qSBGMMxpi6K3DMghgRGVLBq0XuvUdrzZe//GUee+wxjDE45w7+ZoKANE255OKL+eznPof1DuVBB5qvf+Pr3HvPvYRhiLX2oNuu9em8885j8eLFWGvHH8B6pA4iQhiGVCoVbrvtNrZu3XrIbc6d93YAksShtCYL3LrsFjY894dDbru7u7uuJlREZLgZDRgnl1KKlpYWjDForfHej0iFABmnEBFi41EhCNDWMqFq9rTCeRlx2zVTPF6Cr3EDsAasNrDOOWbMmEFPT89QJPumg2sMpXKJY2fPRinFs8V+du4rsWDaNBI3MNhOhHMJ3d3dHHvssQfettaUy2Xmzp3LeKpxBOOx8hIM+pvPfOYzfOELXziYpAUBFIafb97DzU+9xNUn9rxiwMPAYC1ccsklXH/99SPqX5qmdVXgcDM6dgqU1/7b4VGiQYH1fijISQdVuGTJEpYuW4p3fr8DptAowNca9Yb2tizzPv+PrI6n8aV53Zx1VJ4BUhRx9V02AeCWW27h/vvvx3t/wDCy2SxLlizh7LPPHrEJblwTqmQYv6pSrBW8doSiEQcZFaCMIVaGilH09vbS29t70F8VPXA/S779Dd5bCLEVyGuDl4QgCFBaEwSKnTt3snPnzoNu+6c//SnnnHPOuDGjwdiZT/Ua5cSBxxhNgmenT9k7UESco4LDH0TLMSBGE4URxSThQ/Nm8d6OHP9X3EtLkCPAsmvnDqy12BH0XGtNEARYa8lms+MCXM2MBqP8JUMWc/gckdBQRnhy9wDP7PWs3Lyb7SkctfAq9J/Wo4IcTrs3NckKISz3sWXVg7jyPipSNcPbBxL2WE8u9ITaE5qQxf/0VR5f/TsiE8ABztdKpcKdd97JwMDAUB5bM/Pe+6FcsJ7+cHQBUh0ro2D4PW7YA3+3ehsrX95LLp7IPt1JmJSYfdw84pmTybsWvEmQN2xbqJiAqG8H29b9L7a4D3w1sX50Uz/PrtrCX7XkOKVT0RbvZfbck3nb0TPwoSbEvMopv3biaa3p7+9n+fLlDAwMvFb1cXzk+cBq7dPjBTyKQDm0DtlWKVIRQaEQoHdfmT0DER19CbkV32Ni11w47h2s+fbV7HvxKQIUnjdXiUcBgkFVb8V7UIpyZPjTvhIb7ryL/8p30nrmKaz95CepbF0z4hz11XXaRx99lE2bNnHhhRfS3t5et8L84VWgpCReI0A2cGyzwvJNO1jxxx30lmMMggXKOqQjl2fP3f/BM3fdSKGzm3d944foMAKl8FrjDyjK08NAKrxoECE0eTK/eYhVN32ebFTg9Ok/w0yagOnVBCrASYqgUKJRKLwSUNXWDOARXC2wFT8ER0QwxrBlyxbOPfdcvPesW7eOG2+8Ee99XUprhxWg94pIeVKjeLR3H999ZieP7ImYGLTiMwUiE6NxhDqi5AXd3kZoDJnOqcRhHhNmiRG0jrEir5ODVMMhpRQYg/YKcKAt3giRtKA6W4mNEMctBB3d9Gci8lLCiiBBhPbgFSgRtAJlFYm3OIT0DXI/gKlTpxIEAZ2dnWzfvp22trb6VrAOWwQq1Vn852I/y/64j59uLLErzODimEllR0fvVtJKH2U9QLa9i20TuiAtEv9hPUzpxrR3E2x+lvzAHko6Q0CKDKYeatCkGqVQKFIB5x2BTYl9dbUh1QanIK8L7JrWQ6gL8KfV7ChMgJknUNj8BK3lfvJkqaDQzqJcie72DAumt3BMztCBJU3AEoKpxc0KpcBaSy6XZd68E8jlsmzYsIEXNm7k7HPOIZPJ1M2EHjBAqYYkQ+lcbWjxCqcdgTKs6N3LN9dsYXXSgs4WiFAYB9Y4CIWUHHhLp3MMWM9A5OnSOfY5S2ItPgoJlUcpQdBkvcEpQSlPiKI/9aTOMjGE7hzMzCb0ZBSzO1ppjyO8BpylLymzLzUUKwP8sS9l00CGTUnM3rTEZq8pRBkKOiQCxKV0BX2cNTHkvGM6eWfOkHmzKoxWBKZqvKxzGG1eEaQxLPoenv8OJVPVPyBKIXiUKJQoUG7wc69q73AAdOJQIoP1E8CHWBEiJQwYy9INu/nOnxL2mhbCwOBFqqZOQJQg4gA9tIvKKQ0I2nus8hQI6BdHn4GCNYRU8EYTuZDEFjEywLwMnH90G2dMzdCTC+nM5A7EsJPaMjuKwpP9FX7Zu48ntlvWFg2lMKYQRFTEkS0JxqTMziac253nPZNzHNce0BF4vAvxGMRZlFaIDqrVIuUJjUYPWgYRkCHdVjm9ih+iBis/XqGU4HBYNNoFaFK8UQQYzAGuXx64CfUWJwarFFpVKymBwG5R/PNvX+Y/tzhoayW2rxdBqv2G7gLsJGUimgyOEh7jQ5RTlFyJibHnpIJj4Yx2TpuSpzsQtAheQtTgJKi2o4aVC6oVURHBpQ4VAsoTEGKV44VKyq9f7ufe53exri9is8kwIc6TOEu/T2lPikwNKrwtG/PennZO6YyZkQvpyASEwyYGOMDjRPC+GmWDRtTgbwHxf+lPFaCgtRCIBzEoZVBaIwq8F5xP0UYIVHyYTahUSDEob1BpGR0ZtqSOf1j1Eg/vKjAljtlDSqCzb5hj7Xf5x4LX0B8I1ibkEsukuMR7jgq5tGcCx7dnibXGicd5AQxeaWL9xkdNCYL1DkQjeJAyOIhMHgLFbrE8tWOAHz6zm3v3OIhj2kzMXmIqNmXAeXJSYqoqMiUK6ClEvL01YG5HgSlZQz6E1jiiLQqJxWMG/aBRijfumUdIKaMZqAi9/RWe2rWTaTnDaVOOAgxhoA83QItDgfdo79lkLZ97fAvr9uWp5EOUMwQOZD+htAyPHmsJ/mASoJRCvGNvCj7t5/hswod62rhwegvH5AKM8gw4DyolIxpNhFUaUIRGv6nfTlyKEY1RCqftoFkLseJQOEIT0ucstz+/jxv+sIuNuo0ppkDkEoz2YGDAe8pe4W1K5B0aIWdgkk7JGmiNFLkAsEJLNsOEbEg+8ORCRaZ206paPiyi2FuBvQOOLbv20VdJaY8qnHVUC5fM6aZlUH1haA4vQO+EsnJkPPSh+Oxv/8xd2yIm5joppRYvQmIUuUHzilQHMEAR+wCNpkiZsnIUVEheNCWBPS7FSz/nTixw+bGdnDopoBOPEU3qHUo0Rg2GULoaESoRPGCUPoB+e9DVFfSqPx7qXLU8JgonCXEQsnpXhX9as4Wn+gJ0LoPzirKOiEVTUhAjGFW9r4zzBF6xBUvkPFk0iQQoBNEWK5YAT+KrysQmpM5SQNEVKaYX4O0TIuZ1tTJ/cgfTAgMCVjxKHdi9HVwQYyHVjljB4nVb+c4mTUsuQ+QcgdJUqhMQLbW6mQIPWkOqPE4rjNeIFaw4imLpCFNOaxH+fmYb+ZefY8/zG5g1dx7HzjmeKNRjdpipdYJTQqw9G0uWrz7xMr8ot+ANtFU0VnlQGhk2qF6EivJEWpMXT0VBWStarGCcougtzleIAsOMyDM3dhzTEjF3agszCgE9cUBLEAz6Uo0XQY8gDTngRF7wZLTmZ5u3c+uLA2QyU7ECLggBj0eo4LDKYZRBDaYcCk2fF9IkZUKa0mUCjsl7FkwNeFd3B/NaMkQ64Mqv38b3/v17eGX5/fqnmHPc3KHNTqO9TmmUJ9XQXx5gRraNd214lAd/tpKjPvtV+iRHUWsKGOxgqKSBohY8QmfZsSvQ7FCaCf0pnhJBznN6h/C+ziwnTSowJRsyKQ7JqsFZjqaoEvqdx3hFHOgRwTs4H+hT9lZKfP7Xf2ZNfwuJDthjwYvGBQaHYMQQeY0Wh8ERKk9WJ3ToDDNzIW+fCqdNK/COXECb0UBA6hRIGRHFglPfRX+lzC8eeoCjjpqCVnooQR49kIKIJVWKivPEOmTB/NPYsaePBT94kDu2Ce1xDjU412u+2wGZwciz16VM9wOcM8Fw1rQs75gUMy2XIycGUWn1E17hnKOiq3lkLBrlVXVp7RC2Ux4wQOs9SWLZ5hK2e0XFK7b1ldlVsRTFUK44xEMcRGRDT0Z5clFAZz5icij05ENadQjeY71DROGMIaBCgGZXXz8PLr+fi//2MnQ0dg9NCZCKI7AeHYZs2vQSM2fM5IrPfJLr/uVmLv7lS6zuiwgzIcorIoGKVigvBNqzJy0zLyzz5eNbOXdqB3F1ewGWakpgjAEVomorIOKqKcOgTw4ApUdeQz1g9EZrcpmItxHytpp3astxMCbYCWgMga7WqUIFQkSlbJnQ1smlH/kI69etZ9XqVfzqV79i3bp1nHHGGXzxi19k1qxZQysDh3uZOUBjvSMU4bkNz+LFUioWWb/ifzgvaGNr1M0OD1aEGEXRe3IqYKBS5K/b+7nu5OlMzwfgwSsD2qC1oDFozCsqV0qCYSG5HHTKtd+V3YO5vIh4X/1xXsR5P/RTfd0Pe636Hu9fp63Bz4iI/O53v5Pzzz9fAGlpaZFFixbJ6aefLoC8+93vHnr/aF8f+9jHBKWkkM3IKe84RSZPnizvXPxvMvPBXXL0z7dL9oHdMuMXO2XivVvkgoefk+2lsljrpFROxTkrY33pkcxYNRhoagVaqaGf6utq2GvV9+xPNNbaQf9W3bx08sknc99993HNNdfwwgsv8JOf/ISuri4Apk+f/ooV/sO3elJdXb/77ru5/PLL+dQVn2LZsmUgwqeuvIrVa1chSQm36r+Z1aappBW6nKfoEmbEJb512jQ6ooDEe0Ij+HqtzI/1rKkpqVgsymWXXSaAXHvttfLQQw/Jpz/9aRERWblypWQyGfnwhz8sW7ZsqSrbucPaD2urirnvvvtqtkw+tPBDcuWnrpR7l/9CHl/zGwHkRz/+kdyxLZHWu/4sMx7YLZ13Py93bdotIk76koqUbUUq1or3Y6vAugB0zon3XpYvXy7z5s0TQO68804REXnkkUckn8/LRRddJF1dXXLVVVcNM7V+1CbS9u3b5aMf/ajEcSyPr3pcliz5tiy57nqZd/wJctIJJ4o4J1uTPjnrkY3Sec9WOeOBjbI1ScS6RFyaiLVWKs6LODmyAdYUtHbtWgEkn8/L0qVL5Y477pArr7xSOjs7Zf78+bJs2TKZP3++nHnmmeKcO+zK258K16xZI1OnTpVSqSQ33/yv0tHRIW1tbfLMs89Kaq2IK8otL2yXrh8/LVeuelHK4odignpdf9mTMFaLj4M+Ip/PM3v2bFasWEEmk+Gyyy7DWktPTw/f//73ufzyy3nyySc588wz0VqP+h5MEeHpp58mn8+TyWTYvn0HxWKRu+66i7nHHYe1Fu8i/qa7g5MLnpktATFqaMlsXOwxHEv/Vy6X5eWXX5bf//738olPfEIee+wx6erqkgsvvFBERM477zyZNWuWFIvFUTOftStNUxER+da3viXvf//7ZevWrZLNZmXhwoXVvw8qNBl8370bt8pP/vDSmEXFb6bAoA6ThSAImDRpEt/85jdZvHgx06ZNQ2vNokWLuP3229m8eTP3338/cRwPbfEb7Wvbtm28+OKLfPCDH2TixIkUCoVXbLtXBlKX8p6p7RSdJnGeyNT/lBY9aNrG8j/BwhjD2rVrOfroo5k2bRrXXHMNp5xyCgsWLOC2227j6aefZubMmVhrxwQeVB8OfeaZZzj77LO5+eabKZVK1dM0an9XhlAH5KIME3Mxga6v8awx0/VQIMDGjRu56KKLWLFiBddeey233nor119/PXEcc/HFF/P8888ThuErnm0fLb8sIpxwwglcffXV3HDDDSRJsh+/q/6SAMOIi8/je1/oQYJctGgRSZJwzz338IMf/ICbbroJgNbWVoIgGJMHSGqHLFxyySVceumliAj9/f3j5umjAwaolDp8WwzfyGZrPfSs+RNPPMHHP/5xCoUC73vf+6rl1bY2Hn74YXp6ekjT9DUHIoxmdJwkCVEU0dHRccgHLoyF+ayLCa09X97a2sp1113HnDlzeO6555g/fz4dHR0sWrSIk046qS4DU9tZXa9d1iMOYsYaYO2oLWst1lrOOussrr766qFHnj/wgQ+wevXqMfGBr1cjnTRp0qjUX0cV4Fj//6+1s1bSNOUrX/kKX/rSl7jppptYv349F1xwAb29vUNBxlhfmUxmXAJ8NaO6JjK1POv222/HGMPChQtpaWnh7rvvZtu2bSxduhSl1JgHFEmSUCqVGiuIqdNsGgpcbrzxxqHzYk499VS+9rWv0dra+or3jVV/5syZw+TJk8esiHBIfX690lq9Uova71oNtM6nQYyrw/jqclrhSAZLKTU2O9LeoC+NoL7XVWA9Vdi8Dlx9dQ9imtco5oGqeRLruFdfU4FHsgKbKhz/6msq8EhXYFOF41t9B6zAJsTxCe+gTGgT4viD1/SBbwUf2FTh+FXfiBTYhDh+4I3YhDYhjg94h+QDmxDrD++Qg5gmxPrCOyxRaBNifcdOj5eONOHVEWATYv3GSo/XjjXh1QFgE+LYj41ulI424b1Ou6Pd8bf65qjRnsy60W/grQxvTAC+VSGO1T2P+cAe6SZ1rCdr3ZRxpIGsl5Wpu2lrdJD1dg/jxjc1Gsjx4tfHZXAxXmGOx2Bs3EeH9YY53iPohgrvxwpmI6U9R0R+NlKwR0J++v+JZhXLt729HwAAAABJRU5ErkJggg==" alt="ISS 實中 Logo" class="brand-logo" />
-        <h1>伊藤萬實中校 — 教練團管理後台</h1>
+        <h1>伊藤萬實中校 — 教練團管理頁面</h1>
       </div>
       <button class="tab-btn" onclick="loadData()">🔄 重新整理資料</button>
     </div>
@@ -113,17 +137,23 @@
       <div class="card">
         <h3 style="margin-top:0; color:var(--primary);">➕ 批次新增賽事報名 / 成績</h3>
         <div class="grid-form">
-          <div class="field"><label>賽事名稱</label><input type="text" id="e-meet" placeholder="例：20261220 115年冬短" /></div>
-          <div class="field"><label>年度</label><input type="number" id="e-year" value="2026" /></div>
+          <div class="field"><label>賽事名稱 *</label><input type="text" id="e-meet" placeholder="例：20261220 115年冬短" /></div>
+          <div class="field"><label>年度</label><input type="number" id="e-year" /></div>
           <div class="field"><label>長短池</label><select id="e-pool"><option value="長池">長池</option><option value="短池">短池</option></select></div>
           <div class="field"><label>項目</label><select id="e-event"></select></div>
           <div class="field"><label>狀態</label><select id="e-flag"><option value="Y">Y (待抓)</option><option value="N">N (略過)</option><option value="D">D (已完賽)</option></select></div>
           <div class="field"><label>隊伍名稱</label><input type="text" id="e-unit" value="新竹市游泳代表隊" /></div>
           <div class="field" style="grid-column: 1 / -1;"><label>賽事成績公告 URL（泳協網址）</label><input type="text" id="e-url" placeholder="https://ctsa.utk.com.tw/..." /></div>
         </div>
-        <label style="font-size:12px; font-weight:bold; color:#475569;">點選要報名的選手（可複選）：</label>
+        <div class="swimmer-select-header">
+          <label style="font-size:12px; font-weight:bold; color:#475569;">點選要報名的選手（可複選）：</label>
+          <label class="select-all-label">
+            <input type="checkbox" id="chk-select-all" onchange="toggleSelectAllSwimmers(this.checked)" />
+            全選所有在隊選手
+          </label>
+        </div>
         <div id="entry-swimmer-chips" class="swimmer-chips"></div>
-        <button class="btn" onclick="submitBatchEntries()">送出並寫入 Google 試算表</button>
+        <button class="btn" onclick="submitBatchEntries()">送出並寫入新賽事登錄表</button>
       </div>
 
       <div class="card">
@@ -177,6 +207,7 @@ let DATA = { roster: [], entries: [] };
 let SELECTED_SWIMMERS = new Set();
 
 (function initUI() {
+  document.getElementById("e-year").value = new Date().getFullYear();
   const evSel = document.getElementById("e-event");
   EVENTS.forEach(ev => {
     const opt = document.createElement("option");
@@ -240,7 +271,6 @@ function previewAge() {
   document.getElementById("r-age-preview").value = grp;
 }
 
-// 1-1. 自動產生下一號選手編號 (目前最大編號 + 1)
 function getNextSwimmerId() {
   let maxNum = 0;
   (DATA.roster || []).forEach(s => {
@@ -253,7 +283,6 @@ function getNextSwimmerId() {
   return "SW" + String(maxNum + 1).padStart(3, "0");
 }
 
-// 1-7 & 1-4. 離隊置底，其餘依 出生年(降冪) -> 性別(女/男) -> 姓名(升冪) -> 狀態(升冪)
 function sortRosterList(list) {
   const genderRank = g => (g === "女" ? 1 : g === "男" ? 2 : 3);
   return [...list].sort((a, b) => {
@@ -263,23 +292,42 @@ function sortRosterList(list) {
 
     const yA = Number(a.birthYear) || 0;
     const yB = Number(b.birthYear) || 0;
-    if (yA !== yB) return yB - yA; // 出生年降冪
+    if (yA !== yB) return yB - yA;
 
     const gA = genderRank((a.gender || "").trim());
     const gB = genderRank((b.gender || "").trim());
-    if (gA !== gB) return gA - gB; // 女(1) 先於 男(2)
+    if (gA !== gB) return gA - gB;
 
     const nameCmp = String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant-TW");
-    if (nameCmp !== 0) return nameCmp; // 姓名升冪
+    if (nameCmp !== 0) return nameCmp;
 
-    return String(a.status || "").localeCompare(String(b.status || ""), "zh-Hant-TW"); // 狀態升冪
+    return String(a.status || "").localeCompare(String(b.status || ""), "zh-Hant-TW");
   });
+}
+
+// 1-12. 全選 / 取消全選在隊選手
+function toggleSelectAllSwimmers(checked) {
+  const activeSwimmers = (DATA.roster || []).filter(s => (s.status || "").trim() !== "離隊");
+  if (checked) {
+    activeSwimmers.forEach(s => SELECTED_SWIMMERS.add(s.name));
+  } else {
+    SELECTED_SWIMMERS.clear();
+  }
+  renderAll();
 }
 
 function renderAll() {
   const chipsDiv = document.getElementById("entry-swimmer-chips");
   chipsDiv.innerHTML = "";
-  sortRosterList(DATA.roster.filter(s => (s.status || "").trim() !== "離隊")).forEach(s => {
+  const activeSwimmers = sortRosterList(DATA.roster.filter(s => (s.status || "").trim() !== "離隊"));
+
+  // 同步更新全選 checkbox 勾選狀態
+  const selectAllChk = document.getElementById("chk-select-all");
+  if (selectAllChk) {
+    selectAllChk.checked = activeSwimmers.length > 0 && activeSwimmers.every(s => SELECTED_SWIMMERS.has(s.name));
+  }
+
+  activeSwimmers.forEach(s => {
     const span = document.createElement("span");
     span.className = "chip" + (SELECTED_SWIMMERS.has(s.name) ? " selected" : "");
     span.textContent = s.name;
@@ -291,16 +339,18 @@ function renderAll() {
     chipsDiv.appendChild(span);
   });
 
-  let eHtml = `<thead><tr><th>賽事名稱</th><th>姓名</th><th>歲級</th><th>池</th><th>項目</th><th>秒數</th><th>狀態</th><th>操作</th></tr></thead><tbody>`;
+  // 1-16. 待處理清單：狀態改為 N(黃色) / Y(綠色) / D(深藍色) 切換開關
+  let eHtml = `<thead><tr><th>賽事名稱</th><th>姓名</th><th>歲級</th><th>池</th><th>項目</th><th>秒數</th><th>狀態 (切換)</th><th>操作</th></tr></thead><tbody>`;
   DATA.entries.forEach(e => {
+    const f = (e.flag || "N").trim().toUpperCase();
     eHtml += `<tr>
       <td style="text-align:left;">${e.meet}</td><td>${e.name}</td><td>${e.ageGroup}</td><td>${e.pool}</td><td>${e.event}</td><td>${e.time || "---"}</td>
       <td>
-        <select onchange="changeFlag(${e.row}, this.value)">
-          <option value="Y" ${e.flag==="Y"?"selected":""}>Y</option>
-          <option value="N" ${e.flag==="N"?"selected":""}>N</option>
-          <option value="D" ${e.flag==="D"?"selected":""}>D</option>
-        </select>
+        <div class="flag-toggle">
+          <button type="button" class="flag-opt ${f==="N"?"active-N":""}" onclick="changeFlag(${e.row}, 'N')">N</button>
+          <button type="button" class="flag-opt ${f==="Y"?"active-Y":""}" onclick="changeFlag(${e.row}, 'Y')">Y</button>
+          <button type="button" class="flag-opt ${f==="D"?"active-D":""}" onclick="changeFlag(${e.row}, 'D')">D</button>
+        </div>
       </td>
       <td><button class="btn btn-danger btn-sm" onclick="delEntry(${e.row})">刪除</button></td>
     </tr>`;
@@ -337,25 +387,86 @@ function renderRosterTable() {
   document.getElementById("tbl-roster").innerHTML = rHtml + `</tbody>`;
 }
 
+// 1-14. 清空新賽事登錄表單（寫入成功後呼叫）
+function resetEntryForm() {
+  document.getElementById("e-meet").value = "";
+  document.getElementById("e-year").value = new Date().getFullYear();
+  document.getElementById("e-pool").value = "長池";
+  document.getElementById("e-event").selectedIndex = 0;
+  document.getElementById("e-flag").value = "Y";
+  document.getElementById("e-unit").value = "新竹市游泳代表隊";
+  document.getElementById("e-url").value = "";
+  SELECTED_SWIMMERS.clear();
+  const selectAllChk = document.getElementById("chk-select-all");
+  if (selectAllChk) selectAllChk.checked = false;
+}
+
 async function submitBatchEntries() {
   const meet = document.getElementById("e-meet").value.trim();
+  const eventVal = document.getElementById("e-event").value;
   if (!meet || SELECTED_SWIMMERS.size === 0) return alert("請填寫賽事名稱並至少點選一位選手！");
-  const items = [...SELECTED_SWIMMERS].map(name => ({
+
+  // 1-15. 檢查重複資料：鍵值為 賽事名稱 + 姓名 + 項目
+  const cleanMeet = meet.replace(/[\s　]+/g, "");
+  const duplicates = [];
+  const validSwimmers = [];
+
+  [...SELECTED_SWIMMERS].forEach(swName => {
+    const cleanSw = swName.replace(/[\s　]+/g, "");
+    const exists = (DATA.entries || []).some(e => {
+      const exMeet = String(e.meet || "").replace(/[\s　]+/g, "");
+      const exName = String(e.name || "").replace(/[\s　]+/g, "");
+      const exEvent = String(e.event || "").trim();
+      return exMeet === cleanMeet && exName === cleanSw && exEvent === eventVal;
+    });
+    if (exists) duplicates.push(swName);
+    else validSwimmers.push(swName);
+  });
+
+  if (duplicates.length > 0 && validSwimmers.length === 0) {
+    return alert(`重複登錄！以下選手在「${meet} - ${eventVal}」已存在於待處理清單中：
+${duplicates.join("、")}`);
+  }
+  if (duplicates.length > 0) {
+    const proceed = confirm(`以下選手在「${meet} - ${eventVal}」已存在清單中，將自動略過：
+${duplicates.join("、")}
+
+是否繼續新增其餘 ${validSwimmers.length} 位選手？`);
+    if (!proceed) return;
+  }
+
+  const items = validSwimmers.map(name => ({
     meet, name,
     year: document.getElementById("e-year").value,
     pool: document.getElementById("e-pool").value,
-    event: document.getElementById("e-event").value,
+    event: eventVal,
     flag: document.getElementById("e-flag").value,
     unit: document.getElementById("e-unit").value.trim(),
     url: document.getElementById("e-url").value.trim()
   }));
+
   const res = await callGas({ action: "addEntries", items });
-  if (res.ok) { alert(`成功新增 ${res.added} 筆報名資料！`); SELECTED_SWIMMERS.clear(); loadData(); }
-  else alert(res.error);
+  if (res.ok) {
+    alert(`成功新增 ${res.added} 筆資料至新賽事登錄表！`);
+    resetEntryForm();
+    loadData();
+  } else {
+    alert(res.error);
+  }
 }
 
 async function changeFlag(row, flag) {
-  await callGas({ action: "updateEntryFlag", row, flag });
+  // 先更新前端狀態以立即反映顏色切換
+  const target = (DATA.entries || []).find(item => item.row === row);
+  if (target) {
+    target.flag = flag;
+    renderAll();
+  }
+  const res = await callGas({ action: "updateEntryFlag", row, flag });
+  if (!res.ok) {
+    alert("狀態更新失敗：" + (res.error || "未知錯誤"));
+    loadData();
+  }
 }
 
 async function delEntry(row) {

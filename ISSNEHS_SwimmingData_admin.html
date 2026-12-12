@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>伊藤萬實中校 — 教練團管理後台</title>
+  <style>
+    :root { --primary: #1f3864; --primary-light: #2f5597; --border: #d0dcf0; --text: #1e293b; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", Arial, sans-serif;
+      background: linear-gradient(160deg, #0f294a 0%, #1f4e8c 35%, #dbeafe 85%, #eff6ff 100%);
+      min-height: 100vh; color: var(--text); font-size: 14px;
+    }
+    header {
+      background: linear-gradient(90deg, #102542 0%, #1f3864 60%, #2f5597 100%);
+      color: #fff; padding: 16px 24px 12px 24px; box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .header-top h1 { margin: 0; font-size: 20px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.18); }
+    .tab-btn {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+      padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;
+    }
+    .tab-btn.active { background: #fff; color: var(--primary); border-color: #fff; }
+    main { max-width: 1280px; margin: 20px auto; padding: 0 16px 40px 16px; }
+    .card {
+      background: rgba(255,255,255,0.96); border-radius: 10px; padding: 18px 22px;
+      box-shadow: 0 4px 16px rgba(15,41,74,0.15); margin-bottom: 20px;
+    }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: bold; color: #475569; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 7px 10px; border: 1px solid #94a3b8; border-radius: 5px; font-size: 13px; }
+    .btn {
+      background: var(--primary-light); color: #fff; border: none; padding: 8px 16px;
+      border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;
+    }
+    .btn:hover { background: var(--primary); }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+    th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: center; }
+    th { background: var(--primary); color: #fff; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .swimmer-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px 0; }
+    .chip {
+      padding: 5px 10px; border: 1px solid #94a3b8; border-radius: 20px;
+      cursor: pointer; font-size: 12px; background: #f8fafc; user-select: none;
+    }
+    .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: bold; }
+    #login-box { max-width: 360px; margin: 80px auto; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div id="login-box" class="card">
+  <h2 style="color:var(--primary); margin-top:0;">🏊 教練團管理後台</h2>
+  <p style="color:#64748b; font-size:13px;">請輸入教練團共用 PIN 碼以載入資料</p>
+  <input type="password" id="pin-input" placeholder="輸入 PIN 碼..." style="width:100%; padding:10px; margin-bottom:12px; text-align:center; font-size:16px;" />
+  <button class="btn" style="width:100%; padding:10px;" onclick="login()">登入管理系統</button>
+  <p id="login-msg" style="color:#dc2626; font-size:12px; margin-top:10px;"></p>
+</div>
+
+<div id="app" style="display:none;">
+  <header>
+    <div class="header-top">
+      <h1>伊藤萬實中校 — 教練團管理後台</h1>
+      <button class="tab-btn" onclick="loadData()">🔄 重新整理資料</button>
+    </div>
+    <nav>
+      <button class="tab-btn active" onclick="switchTab('entry')">新賽事批次登錄</button>
+      <button class="tab-btn" onclick="switchTab('roster')">選手名冊維護</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. 新賽事登錄 -->
+    <section id="sec-entry" class="section active">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">➕ 批次新增賽事報名 / 成績</h3>
+        <div class="grid-form">
+          <div class="field"><label>賽事名稱</label><input type="text" id="e-meet" placeholder="例：20261220 115年冬短" /></div>
+          <div class="field"><label>年度</label><input type="number" id="e-year" value="2026" /></div>
+          <div class="field"><label>長短池</label><select id="e-pool"><option value="長池">長池</option><option value="短池">短池</option></select></div>
+          <div class="field"><label>項目</label><select id="e-event"></select></div>
+          <div class="field"><label>狀態</label><select id="e-flag"><option value="Y">Y (待抓)</option><option value="N">N (略過)</option><option value="D">D (已完賽)</option></select></div>
+          <div class="field"><label>隊伍名稱</label><input type="text" id="e-unit" value="新竹市游泳代表隊" /></div>
+          <div class="field" style="grid-column: 1 / -1;"><label>賽事成績公告 URL（泳協網址）</label><input type="text" id="e-url" placeholder="https://ctsa.utk.com.tw/..." /></div>
+        </div>
+        <label style="font-size:12px; font-weight:bold; color:#475569;">點選要報名的選手（可複選）：</label>
+        <div id="entry-swimmer-chips" class="swimmer-chips"></div>
+        <button class="btn" onclick="submitBatchEntries()">送出並寫入 Google 試算表</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">📋 目前「新賽事登錄表」待處理清單</h3>
+        <div class="table-wrap"><table id="tbl-entries"></table></div>
+      </div>
+    </section>
+
+    <!-- 2. 選手名冊維護 -->
+    <section id="sec-roster" class="section">
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);" id="roster-form-title">➕ 新增 / 編輯選手</h3>
+        <input type="hidden" id="r-row" />
+        <div class="grid-form">
+          <div class="field"><label>選手編號</label><input type="text" id="r-id" placeholder="例：SW030" /></div>
+          <div class="field"><label>選手姓名</label><input type="text" id="r-name" /></div>
+          <div class="field"><label>性別</label><select id="r-gender"><option value="女">女</option><option value="男">男</option></select></div>
+          <div class="field"><label>身份別</label><input type="text" id="r-role" value="選手" /></div>
+          <div class="field"><label>出生年 (西元)</label><input type="number" id="r-birth" placeholder="例：2014" oninput="previewAge()" /></div>
+          <div class="field"><label>學制組別</label><select id="r-group"><option value="國小組">國小組</option><option value="國中組">國中組</option><option value="高中組">高中組</option></select></div>
+          <div class="field"><label>總統盃歲級 (自動換算)</label><input type="text" id="r-age-preview" disabled style="background:#f1f5f9;" /></div>
+          <div class="field"><label>狀態</label><select id="r-status"><option value="隊員">隊員</option><option value="離隊">離隊</option></select></div>
+          <div class="field"><label>備註 / 主攻泳式</label><input type="text" id="r-note" /></div>
+        </div>
+        <button class="btn" onclick="saveRoster()">儲存選手資料</button>
+        <button class="btn" style="background:#64748b;" onclick="resetRosterForm()">清空重填</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">👥 全隊選手名冊</h3>
+        <div class="table-wrap"><table id="tbl-roster"></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwzPbFztTVifaUEx7GslKQJnq8cHGgi31s6OA3_ZKLIFUGxXpDyXePMb1GLIqi1QeRmpQ/exec";
+const EVENTS = ["50自","100自","200自","400自","800自","1500自","50仰","100仰","200仰","50蛙","100蛙","200蛙","50蝶","100蝶","200蝶","100混","200混","400混"];
+let CURRENT_PIN = "";
+let DATA = { roster: [], entries: [] };
+let SELECTED_SWIMMERS = new Set();
+
+(function initUI() {
+  const evSel = document.getElementById("e-event");
+  EVENTS.forEach(ev => {
+    const opt = document.createElement("option");
+    opt.value = ev; opt.textContent = ev;
+    evSel.appendChild(opt);
+  });
+})();
+
+async function callGas(payload) {
+  const resp = await fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...payload, pin: CURRENT_PIN })
+  });
+  return await resp.json();
+}
+
+async function login() {
+  CURRENT_PIN = document.getElementById("pin-input").value.trim();
+  if (!CURRENT_PIN) return;
+  document.getElementById("login-msg").textContent = "驗證與載入資料中...";
+  const res = await callGas({ action: "getData" });
+  if (!res.ok) {
+    document.getElementById("login-msg").textContent = res.error || "登入失敗";
+    return;
+  }
+  DATA = res;
+  document.getElementById("login-box").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  renderAll();
+}
+
+async function loadData() {
+  const res = await callGas({ action: "getData" });
+  if (res.ok) { DATA = res; renderAll(); }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".section").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll("nav .tab-btn").forEach(el => el.classList.remove("active"));
+  document.getElementById(`sec-${tab}`).classList.add("active");
+  document.querySelectorAll("nav .tab-btn")[tab === "entry" ? 0 : 1].classList.add("active");
+}
+
+function previewAge() {
+  const y = Number(document.getElementById("r-birth").value);
+  if (!y) { document.getElementById("r-age-preview").value = ""; return; }
+  const age = new Date().getFullYear() - (y < 1911 ? y + 1911 : y);
+  let grp = "18以上歲級";
+  if (age <= 10) grp = "10歲以下歲級";
+  else if (age <= 12) grp = "11-12歲級";
+  else if (age <= 14) grp = "13-14歲級";
+  else if (age <= 17) grp = "15-17歲級";
+  document.getElementById("r-age-preview").value = grp;
+}
+
+function renderAll() {
+  // 渲染報名用選手標籤
+  const chipsDiv = document.getElementById("entry-swimmer-chips");
+  chipsDiv.innerHTML = "";
+  DATA.roster.filter(s => s.status !== "離隊").forEach(s => {
+    const span = document.createElement("span");
+    span.className = "chip" + (SELECTED_SWIMMERS.has(s.name) ? " selected" : "");
+    span.textContent = s.name;
+    span.onclick = () => {
+      if (SELECTED_SWIMMERS.has(s.name)) SELECTED_SWIMMERS.delete(s.name);
+      else SELECTED_SWIMMERS.add(s.name);
+      renderAll();
+    };
+    chipsDiv.appendChild(span);
+  });
+
+  // 渲染待處理賽事表
+  let eHtml = `<thead><tr><th>賽事名稱</th><th>姓名</th><th>歲級</th><th>池</th><th>項目</th><th>秒數</th><th>狀態</th><th>操作</th></tr></thead><tbody>`;
+  DATA.entries.forEach(e => {
+    eHtml += `<tr>
+      <td style="text-align:left;">${e.meet}</td><td>${e.name}</td><td>${e.ageGroup}</td><td>${e.pool}</td><td>${e.event}</td><td>${e.time || "---"}</td>
+      <td>
+        <select onchange="changeFlag(${e.row}, this.value)">
+          <option value="Y" ${e.flag==="Y"?"selected":""}>Y</option>
+          <option value="N" ${e.flag==="N"?"selected":""}>N</option>
+          <option value="D" ${e.flag==="D"?"selected":""}>D</option>
+        </select>
+      </td>
+      <td><button class="btn btn-danger btn-sm" onclick="delEntry(${e.row})">刪除</button></td>
+    </tr>`;
+  });
+  document.getElementById("tbl-entries").innerHTML = eHtml + `</tbody>`;
+
+  // 渲染選手名冊
+  let rHtml = `<thead><tr><th>編號</th><th>姓名</th><th>性別</th><th>出生年</th><th>學制</th><th>總統盃歲級</th><th>狀態</th><th>操作</th></tr></thead><tbody>`;
+  DATA.roster.forEach(s => {
+    rHtml += `<tr>
+      <td>${s.id}</td><td><strong>${s.name}</strong></td><td>${s.gender}</td><td>${s.birthYear}</td>
+      <td>${s.group}</td><td>${s.ageGroup}</td><td>${s.status}</td>
+      <td>
+        <button class="btn btn-sm" onclick='editRoster(${JSON.stringify(s)})'>編輯</button>
+        <button class="btn btn-danger btn-sm" onclick="delRoster(${s.row}, '${s.name}')">刪除</button>
+      </td>
+    </tr>`;
+  });
+  document.getElementById("tbl-roster").innerHTML = rHtml + `</tbody>`;
+}
+
+async function submitBatchEntries() {
+  const meet = document.getElementById("e-meet").value.trim();
+  if (!meet || SELECTED_SWIMMERS.size === 0) return alert("請填寫賽事名稱並至少點選一位選手！");
+  const items = [...SELECTED_SWIMMERS].map(name => ({
+    meet, name,
+    year: document.getElementById("e-year").value,
+    pool: document.getElementById("e-pool").value,
+    event: document.getElementById("e-event").value,
+    flag: document.getElementById("e-flag").value,
+    unit: document.getElementById("e-unit").value.trim(),
+    url: document.getElementById("e-url").value.trim()
+  }));
+  const res = await callGas({ action: "addEntries", items });
+  if (res.ok) { alert(`成功新增 ${res.added} 筆報名資料！`); SELECTED_SWIMMERS.clear(); loadData(); }
+  else alert(res.error);
+}
+
+async function changeFlag(row, flag) {
+  await callGas({ action: "updateEntryFlag", row, flag });
+}
+
+async function delEntry(row) {
+  if (!confirm("確定刪除此筆賽事紀錄？")) return;
+  await callGas({ action: "deleteEntry", row });
+  loadData();
+}
+
+function editRoster(s) {
+  document.getElementById("r-row").value = s.row;
+  document.getElementById("r-id").value = s.id;
+  document.getElementById("r-name").value = s.name;
+  document.getElementById("r-gender").value = s.gender;
+  document.getElementById("r-role").value = s.role;
+  document.getElementById("r-birth").value = s.birthYear;
+  document.getElementById("r-group").value = s.group;
+  document.getElementById("r-status").value = s.status;
+  document.getElementById("r-note").value = s.note;
+  previewAge();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetRosterForm() {
+  document.getElementById("r-row").value = "";
+  ["r-id","r-name","r-birth","r-note","r-age-preview"].forEach(id => document.getElementById(id).value = "");
+}
+
+async function saveRoster() {
+  const data = {
+    row: document.getElementById("r-row").value,
+    id: document.getElementById("r-id").value.trim(),
+    name: document.getElementById("r-name").value.trim(),
+    gender: document.getElementById("r-gender").value,
+    role: document.getElementById("r-role").value.trim(),
+    birthYear: document.getElementById("r-birth").value,
+    group: document.getElementById("r-group").value,
+    status: document.getElementById("r-status").value,
+    note: document.getElementById("r-note").value.trim()
+  };
+  if (!data.name) return alert("請填寫選手姓名！");
+  const res = await callGas({ action: "saveRoster", data });
+  if (res.ok) { alert("選手資料已儲存！"); resetRosterForm(); loadData(); }
+  else alert(res.error);
+}
+
+async function delRoster(row, name) {
+  if (!confirm(`確定刪除選手「${name}」？`)) return;
+  await callGas({ action: "deleteRoster", row });
+  loadData();
+}
+</script>
+</body>
+</html>

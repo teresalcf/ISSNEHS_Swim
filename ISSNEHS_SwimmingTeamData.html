@@ -218,17 +218,13 @@
     .section { display: none; }
     .section.active { display: block; }
     .print-header { display: none; }
-    /* 凍結窗格：全隊 PB 總覽（固定前 4 欄：姓名、性別、組別、歲級） */
-    #tbl-team-pb th:nth-child(-n+4),
-    #tbl-team-pb td:nth-child(-n+4) {
+    /* 凍結窗格：全隊 PB 總覽（僅固定第 1 欄：選手姓名，避免手機畫面被佔滿） */
+    #tbl-team-pb th:first-child,
+    #tbl-team-pb td:first-child {
       position: sticky;
+      left: 0;
+      min-width: 85px;
       box-sizing: border-box;
-    }
-    #tbl-team-pb th:nth-child(1), #tbl-team-pb td:nth-child(1) { left: 0; min-width: 85px; width: 85px; }
-    #tbl-team-pb th:nth-child(2), #tbl-team-pb td:nth-child(2) { left: 85px; min-width: 50px; width: 50px; }
-    #tbl-team-pb th:nth-child(3), #tbl-team-pb td:nth-child(3) { left: 135px; min-width: 75px; width: 75px; }
-    #tbl-team-pb th:nth-child(4), #tbl-team-pb td:nth-child(4) {
-      left: 210px; min-width: 110px; width: 110px;
       box-shadow: 2px 0 5px rgba(0, 0, 0, 0.08);
     }
 

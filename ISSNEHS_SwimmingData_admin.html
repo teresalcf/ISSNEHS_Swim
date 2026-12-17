@@ -57,6 +57,8 @@
       border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;
     }
     .btn:hover { background: var(--primary); }
+    .btn-success { background: #15803d; }
+    .btn-success:hover { background: #166534; }
     .btn-danger { background: #dc2626; }
     .btn-danger:hover { background: #b91c1c; }
     .btn-sm { padding: 4px 10px; font-size: 12px; }
@@ -87,7 +89,11 @@
     }
     .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: bold; }
 
-    /* 1-16. 狀態切換開關膠囊樣式 (N=黃色, Y=綠色, D=深藍色) */
+    .special-pb-text {
+      color: #1d4ed8;
+      font-weight: 800;
+    }
+
     .flag-toggle {
       display: inline-flex; border-radius: 999px; overflow: hidden;
       border: 1px solid #cbd5e1; background: #f1f5f9; padding: 2px; gap: 2px;
@@ -104,7 +110,6 @@
 
     #login-box { max-width: 360px; margin: 80px auto; text-align: center; }
 
-    /* Processing Bar 遮罩與動態進度條 */
     .processing-overlay {
       display: none; position: fixed; inset: 0;
       background: rgba(15, 23, 42, 0.58); z-index: 9999;
@@ -163,7 +168,8 @@
     <nav>
       <button class="tab-btn active" onclick="switchTab('entry')">新賽事批次登錄</button>
       <button class="tab-btn" onclick="switchTab('roster')">選手名冊維護</button>
-	  <button class="tab-btn" onclick="switchTab('backfill')">🕰️ 歷史賽事整批補登</button>
+      <button class="tab-btn" onclick="switchTab('backfill')">🕰️ 歷史賽事整批補登</button>
+      <button class="tab-btn" onclick="switchTab('signup')">📝 賽事報名維護</button>
     </nav>
   </header>
 
@@ -220,7 +226,7 @@
             <textarea id="r-note" rows="3" placeholder="可輸入多行備註、主攻泳式或特殊訓練紀錄..."></textarea>
           </div>
         </div>
-        <button class="btn" onclick="saveRoster()">儲存選手資料</button>
+        <button class="btn" data-submit-btn onclick="saveRoster()">儲存選手資料</button>
         <button class="btn" style="background:#64748b;" onclick="resetRosterForm()">清空重填 / 切換新增</button>
       </div>
 
@@ -232,7 +238,8 @@
         <div class="table-wrap"><table id="tbl-roster"></table></div>
       </div>
     </section>
-	<!-- 3. 歷史賽事整批補登 (中華泳協網址自動掃描全隊名冊) -->
+
+    <!-- 3. 歷史賽事整批補登 -->
     <section id="sec-backfill" class="section">
       <div class="card">
         <h3 style="margin-top:0; color:var(--primary);">🕰️ 回溯補登中華泳協歷史賽事</h3>
@@ -257,6 +264,61 @@
         <div class="table-wrap"><table id="tbl-backfill"></table></div>
       </div>
     </section>
+
+    <!-- 4. 賽事報名維護（供前台「比賽隊內報名」連動） -->
+    <section id="sec-signup" class="section">
+      <div class="card">
+        <div class="card-header-bar">
+          <h3 id="sm-form-title">📝 新增／維護隊內報名賽事資訊</h3>
+        </div>
+        <input type="hidden" id="sm-row" />
+        <div class="grid-form">
+          <div class="field"><label>賽事名稱 *（將直接對應新賽事登錄表）</label><input type="text" id="sm-meet" placeholder="例：20270220 116年春長" /></div>
+          <div class="field"><label>賽事等級</label>
+            <select id="sm-level">
+              <option value="一般">一般（開放自行填寫/修改秒數）</option>
+              <option value="A">A 級（鎖定帶入2年內PB，無秒數顯示請附成績證明）</option>
+              <option value="B">B 級（鎖定帶入2年內PB，無秒數顯示請附成績證明）</option>
+              <option value="C">C 級</option>
+            </select>
+          </div>
+          <div class="field"><label>長池 / 短池</label><select id="sm-pool"><option value="長池">長池</option><option value="短池">短池</option></select></div>
+          <div class="field"><label>比賽日期 *</label><input type="text" id="sm-date" placeholder="例：2027/02/20 ~ 2027/02/23" /></div>
+          <div class="field"><label>比賽地點 *</label><input type="text" id="sm-loc" placeholder="例：台中市北區國民運動中心" /></div>
+          <div class="field"><label>隊伍名稱</label><input type="text" id="sm-team" value="新竹市游泳代表隊" /></div>
+          <div class="field"><label>個人項目報名上限（留空不限）</label><input type="number" id="sm-max-events" min="1" placeholder="留空表示不限制" /></div>
+          <div class="field"><label style="color:#dc2626;">隊內登記截止日 *</label><input type="date" id="sm-deadline" /></div>
+          <div class="field"><label>報名開放狀態</label>
+            <select id="sm-status">
+              <option value="未開放">未開放</option>
+              <option value="開放中">開放中</option>
+              <option value="已截止">已截止</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" data-submit-btn onclick="saveSignupMeet()">儲存賽事報名設定</button>
+        <button class="btn" style="background:#64748b;" onclick="resetSignupMeetForm()">清空重填 / 切換新增</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--primary);">📅 已建立的隊內報名賽事列表</h3>
+        <div class="table-wrap"><table id="tbl-signup-meets"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-bar">
+          <h3>📊 全隊報名項目彙整與匯出作業</h3>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="sm-review-select" style="padding:7px 10px; border:1px solid #94a3b8; border-radius:6px;" onchange="renderSignupSummaryTable()"></select>
+            <button class="btn btn-success" data-submit-btn onclick="confirmAndExportSignup()">✅ 確認全隊名單：下載新竹市代表隊文字檔格式並寫入新賽事登錄表</button>
+          </div>
+        </div>
+        <p style="font-size:12px; color:#475569; margin-top:0;">
+          ※ 點擊「確認全隊名單」後，系統將自動：(1) 下載 <b>賽事名稱_ISSNEHS_報名資料_YYYYMMDDHH.txt</b>（歲級自動轉為如 <code>11-12女</code> 格式；若 PB 來自市運會/中小學/全中運，TXT 該項將附加賽事名稱），(2) 將所有參賽項目寫入「新賽事登錄表」(預設狀態 N)，(3) 寫入系統日誌備查。
+        </p>
+        <div class="table-wrap"><table id="tbl-signup-summary"></table></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -274,8 +336,15 @@
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbwzPbFztTVifaUEx7GslKQJnq8cHGgi31s6OA3_ZKLIFUGxXpDyXePMb1GLIqi1QeRmpQ/exec";
 const EVENTS = ["50自","100自","200自","400自","800自","1500自","50仰","100仰","200仰","50蛙","100蛙","200蛙","50蝶","100蝶","200蝶","100混","200混","400混"];
+const SPECIAL_PB_KEYWORDS = ["市運會", "中小學", "全中運"];
+
+function isSpecialPbMeet(meetName) {
+  const m = String(meetName || "");
+  return SPECIAL_PB_KEYWORDS.some(kw => kw && m.includes(kw));
+}
+
 let CURRENT_PIN = "";
-let DATA = { roster: [], entries: [] };
+let DATA = { roster: [], entries: [], backfills: [], signupMeets: [], signups: [] };
 let SELECTED_SWIMMERS = new Set();
 let isSubmitting = false;
 
@@ -345,7 +414,7 @@ function switchTab(tab) {
   document.querySelectorAll(".section").forEach(el => el.classList.remove("active"));
   document.querySelectorAll("nav .tab-btn").forEach(el => el.classList.remove("active"));
   document.getElementById(`sec-${tab}`).classList.add("active");
-  const idxMap = { entry: 0, roster: 1, backfill: 2 };
+  const idxMap = { entry: 0, roster: 1, backfill: 2, signup: 3 };
   document.querySelectorAll("nav .tab-btn")[idxMap[tab]].classList.add("active");
 }
 
@@ -395,7 +464,6 @@ function sortRosterList(list) {
   });
 }
 
-// 1-12. 全選 / 取消全選在隊選手
 function toggleSelectAllSwimmers(checked) {
   const activeSwimmers = (DATA.roster || []).filter(s => (s.status || "").trim() !== "離隊");
   if (checked) {
@@ -411,7 +479,6 @@ function renderAll() {
   chipsDiv.innerHTML = "";
   const activeSwimmers = sortRosterList(DATA.roster.filter(s => (s.status || "").trim() !== "離隊"));
 
-  // 同步更新全選 checkbox 勾選狀態
   const selectAllChk = document.getElementById("chk-select-all");
   if (selectAllChk) {
     selectAllChk.checked = activeSwimmers.length > 0 && activeSwimmers.every(s => SELECTED_SWIMMERS.has(s.name));
@@ -429,7 +496,6 @@ function renderAll() {
     chipsDiv.appendChild(span);
   });
 
-  // 1-16. 待處理清單：狀態改為 N(黃色) / Y(綠色) / D(深藍色) 切換開關
   let eHtml = `<thead><tr><th>賽事名稱</th><th>姓名</th><th>歲級</th><th>池</th><th>項目</th><th>秒數</th><th>狀態 (切換)</th><th>操作</th></tr></thead><tbody>`;
   DATA.entries.forEach(e => {
     const f = (e.flag || "N").trim().toUpperCase();
@@ -449,6 +515,7 @@ function renderAll() {
 
   renderRosterTable();
   renderBackfillTable();
+  renderSignupMeetsTable();
 }
 
 function renderBackfillTable() {
@@ -508,9 +575,7 @@ async function delBackfill(row) {
   setProcessing(true, "正在刪除歷史補登任務紀錄...");
   try {
     const res = await callGas({ action: "deleteHistoryBackfill", row });
-    if (res && res.ok === false) {
-      alert(res.error || "刪除失敗");
-    }
+    if (res && res.ok === false) alert(res.error || "刪除失敗");
     await loadData();
   } catch (err) {
     alert("刪除過程發生網路或系統錯誤：" + err);
@@ -546,7 +611,6 @@ function renderRosterTable() {
   document.getElementById("tbl-roster").innerHTML = rHtml + `</tbody>`;
 }
 
-// 1-14. 清空新賽事登錄表單（寫入成功後呼叫）
 function resetEntryForm() {
   document.getElementById("e-meet").value = "";
   document.getElementById("e-year").value = new Date().getFullYear();
@@ -565,16 +629,15 @@ async function submitBatchEntries() {
   const eventVal = document.getElementById("e-event").value;
   if (!meet || SELECTED_SWIMMERS.size === 0) return alert("請填寫賽事名稱並至少點選一位選手！");
 
-  // 1-15. 檢查重複資料：鍵值為 賽事名稱 + 姓名 + 項目
-  const cleanMeet = meet.replace(/[\s　]+/g, "");
+  const cleanMeet = meet.replace(/[\s ]+/g, "");
   const duplicates = [];
   const validSwimmers = [];
 
   [...SELECTED_SWIMMERS].forEach(swName => {
-    const cleanSw = swName.replace(/[\s　]+/g, "");
+    const cleanSw = swName.replace(/[\s ]+/g, "");
     const exists = (DATA.entries || []).some(e => {
-      const exMeet = String(e.meet || "").replace(/[\s　]+/g, "");
-      const exName = String(e.name || "").replace(/[\s　]+/g, "");
+      const exMeet = String(e.meet || "").replace(/[\s ]+/g, "");
+      const exName = String(e.name || "").replace(/[\s ]+/g, "");
       const exEvent = String(e.event || "").trim();
       return exMeet === cleanMeet && exName === cleanSw && exEvent === eventVal;
     });
@@ -583,14 +646,10 @@ async function submitBatchEntries() {
   });
 
   if (duplicates.length > 0 && validSwimmers.length === 0) {
-    return alert(`重複登錄！以下選手在「${meet} - ${eventVal}」已存在於待處理清單中：
-${duplicates.join("、")}`);
+    return alert(`重複登錄！以下選手在「${meet} - ${eventVal}」已存在於待處理清單中：\n${duplicates.join("、")}`);
   }
   if (duplicates.length > 0) {
-    const proceed = confirm(`以下選手在「${meet} - ${eventVal}」已存在清單中，將自動略過：
-${duplicates.join("、")}
-
-是否繼續新增其餘 ${validSwimmers.length} 位選手？`);
+    const proceed = confirm(`以下選手在「${meet} - ${eventVal}」已存在清單中，將自動略過：\n${duplicates.join("、")}\n\n是否繼續新增其餘 ${validSwimmers.length} 位選手？`);
     if (!proceed) return;
   }
 
@@ -626,7 +685,6 @@ ${duplicates.join("、")}
 }
 
 async function changeFlag(row, flag) {
-  // 先更新前端狀態以立即反映顏色切換
   const target = (DATA.entries || []).find(item => item.row === row);
   if (target) {
     target.flag = flag;
@@ -645,9 +703,7 @@ async function delEntry(row) {
   setProcessing(true, "正在刪除新賽事登錄紀錄...");
   try {
     const res = await callGas({ action: "deleteEntry", row });
-    if (res && res.ok === false) {
-      alert(res.error || "刪除失敗");
-    }
+    if (res && res.ok === false) alert(res.error || "刪除失敗");
     await loadData();
   } catch (err) {
     alert("刪除過程發生網路或系統錯誤：" + err);
@@ -694,9 +750,10 @@ function resetRosterForm() {
 }
 
 async function saveRoster() {
+  if (isSubmitting) return;
   const rowVal = document.getElementById("r-row").value;
   const isNew = !rowVal;
-  const cleanName = document.getElementById("r-name").value.replace(/[\s　]+/g, "");
+  const cleanName = document.getElementById("r-name").value.replace(/[\s ]+/g, "");
   const birthVal = String(document.getElementById("r-birth").value || "").trim();
   const genderVal = document.getElementById("r-gender").value;
 
@@ -706,14 +763,13 @@ async function saveRoster() {
   if (isNew) {
     const newKey = `${cleanName}|${birthVal}|${genderVal}`;
     const dup = DATA.roster.find(s => {
-      const exName = String(s.name || "").replace(/[\s　]+/g, "");
+      const exName = String(s.name || "").replace(/[\s ]+/g, "");
       const exBirth = String(s.birthYear || "").trim();
       const exGender = String(s.gender || "").trim();
       return `${exName}|${exBirth}|${exGender}` === newKey;
     });
     if (dup) {
-      return alert(`重複資料！名冊中已存在相同選手：
-編號：${dup.id}｜姓名：${dup.name}｜出生年：${dup.birthYear}｜性別：${dup.gender}`);
+      return alert(`重複資料！名冊中已存在相同選手：\n編號：${dup.id}｜姓名：${dup.name}｜出生年：${dup.birthYear}｜性別：${dup.gender}`);
     }
   }
 
@@ -729,29 +785,344 @@ async function saveRoster() {
     note: document.getElementById("r-note").value.trim()
   };
 
-  const res = await callGas({ action: "saveRoster", data });
-  if (res.ok) {
-    alert(isNew ? `新增選手成功（編號：${data.id}）！` : "選手資料已更新！");
-    resetRosterForm();
-    loadData();
-  } else {
-    alert(res.error);
+  setProcessing(true, isNew ? "正在新增選手資料..." : "正在更新選手資料...");
+  try {
+    const res = await callGas({ action: "saveRoster", data });
+    if (res.ok) {
+      resetRosterForm();
+      await loadData();
+      setProcessing(false);
+      alert(isNew ? `新增選手成功（編號：${data.id}）！` : "選手資料已更新！");
+    } else {
+      setProcessing(false);
+      alert(res.error);
+    }
+  } catch (err) {
+    setProcessing(false);
+    alert("儲存過程發生網路或系統錯誤：" + err);
+  } finally {
+    setProcessing(false);
   }
 }
 
 async function delRoster(row, name) {
   if (isSubmitting) return;
-  if (!confirm(`確定刪除選手「${name}」？
-（建議若僅不再參賽可改為「離隊」，以保留歷史紀錄完整性）`)) return;
+  if (!confirm(`確定刪除選手「${name}」？\n（建議若僅不再參賽可改為「離隊」，以保留歷史紀錄完整性）`)) return;
   setProcessing(true, `正在刪除選手「${name}」資料...`);
   try {
     const res = await callGas({ action: "deleteRoster", row });
-    if (res && res.ok === false) {
-      alert(res.error || "刪除失敗");
-    }
+    if (res && res.ok === false) alert(res.error || "刪除失敗");
     await loadData();
   } catch (err) {
     alert("刪除過程發生網路或系統錯誤：" + err);
+  } finally {
+    setProcessing(false);
+  }
+}
+
+// =========================================================
+// 4. 「賽事報名維護」分頁邏輯（含個人項目上限 & 特殊關鍵字提醒）
+// =========================================================
+function resetSignupMeetForm() {
+  document.getElementById("sm-form-title").textContent = "📝 新增／維護隊內報名賽事資訊";
+  document.getElementById("sm-row").value = "";
+  document.getElementById("sm-meet").value = "";
+  document.getElementById("sm-level").value = "一般";
+  document.getElementById("sm-pool").value = "長池";
+  document.getElementById("sm-date").value = "";
+  document.getElementById("sm-loc").value = "";
+  document.getElementById("sm-team").value = "新竹市游泳代表隊";
+  document.getElementById("sm-max-events").value = "";
+  document.getElementById("sm-deadline").value = "";
+  document.getElementById("sm-status").value = "未開放";
+}
+
+function editSignupMeet(m) {
+  try {
+    if (!m) return;
+    document.getElementById("sm-form-title").textContent = "✏️ 編輯隊內報名賽事資訊";
+    document.getElementById("sm-row").value = m.row || "";
+    document.getElementById("sm-meet").value = m.meet || "";
+
+    const lvlSel = document.getElementById("sm-level");
+    const lvlVal = String(m.level || "一般").trim();
+    if (![...lvlSel.options].some(o => o.value === lvlVal)) {
+      const opt = document.createElement("option");
+      opt.value = lvlVal; opt.textContent = lvlVal;
+      lvlSel.appendChild(opt);
+    }
+    lvlSel.value = lvlVal;
+
+    const poolSel = document.getElementById("sm-pool");
+    const poolVal = String(m.pool || "長池").trim();
+    if (![...poolSel.options].some(o => o.value === poolVal)) {
+      const opt = document.createElement("option");
+      opt.value = poolVal; opt.textContent = poolVal;
+      poolSel.appendChild(opt);
+    }
+    poolSel.value = poolVal;
+
+    document.getElementById("sm-date").value = m.meetDate || "";
+    document.getElementById("sm-loc").value = m.location || "";
+    document.getElementById("sm-team").value = m.team || "新竹市游泳代表隊";
+    document.getElementById("sm-max-events").value = (m.maxEvents !== undefined && m.maxEvents !== null) ? String(m.maxEvents).trim() : "";
+    document.getElementById("sm-deadline").value = String(m.deadline || "").replace(/\//g, "-").slice(0, 10);
+
+    const stSel = document.getElementById("sm-status");
+    const stVal = String(m.status || "未開放").trim();
+    if (![...stSel.options].some(o => o.value === stVal)) {
+      const opt = document.createElement("option");
+      opt.value = stVal; opt.textContent = stVal;
+      stSel.appendChild(opt);
+    }
+    stSel.value = stVal;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    alert("載入編輯資料時發生錯誤：" + (err && err.message ? err.message : err));
+  }
+}
+
+async function saveSignupMeet() {
+  if (isSubmitting) return;
+  const meet = document.getElementById("sm-meet").value.trim();
+  const meetDate = document.getElementById("sm-date").value.trim();
+  const location = document.getElementById("sm-loc").value.trim();
+  const deadline = document.getElementById("sm-deadline").value.trim();
+  const maxEvents = document.getElementById("sm-max-events").value.trim();
+  if (!meet || !meetDate || !location || !deadline) {
+    return alert("請完整填寫「賽事名稱、比賽日期、比賽地點、隊內登記截止日」！\n（若無法報名，請確認是否已超過登記截止日或狀態設為已截止）");
+  }
+
+  const data = {
+    row: document.getElementById("sm-row").value,
+    meet,
+    level: document.getElementById("sm-level").value,
+    pool: document.getElementById("sm-pool").value,
+    meetDate,
+    location,
+    team: document.getElementById("sm-team").value.trim(),
+    maxEvents: maxEvents,
+    deadline,
+    status: document.getElementById("sm-status").value
+  };
+
+  setProcessing(true, "正在儲存賽事報名設定...");
+  try {
+    const res = await callGas({ action: "saveSignupMeet", data });
+    if (res.ok) {
+      resetSignupMeetForm();
+      await loadData();
+      setProcessing(false);
+      alert("賽事報名設定已儲存！");
+    } else {
+      setProcessing(false);
+      alert(res.error);
+    }
+  } catch (err) {
+    setProcessing(false);
+    alert("儲存過程發生錯誤：" + err);
+  } finally {
+    setProcessing(false);
+  }
+}
+
+async function delSignupMeet(row, meetName) {
+  if (isSubmitting) return;
+  if (!confirm(`確定刪除隊內報名賽事「${meetName}」的設定？`)) return;
+  setProcessing(true, "正在刪除賽事報名設定...");
+  try {
+    await callGas({ action: "deleteSignupMeet", row });
+    await loadData();
+  } finally {
+    setProcessing(false);
+  }
+}
+
+function renderSignupMeetsTable() {
+  const meets = DATA.signupMeets || [];
+  let html = `<thead><tr><th>賽事名稱</th><th>等級</th><th>池別</th><th>比賽日期</th><th>比賽地點</th><th>隊伍名稱</th><th>個人項目上限</th><th>隊內登記截止日</th><th>狀態</th><th>操作</th></tr></thead><tbody>`;
+  if (meets.length === 0) {
+    html += `<tr><td colspan="10" style="color:#64748b;">尚未建立任何隊內報名賽事</td></tr>`;
+  } else {
+    meets.forEach(m => {
+      const safeJson = JSON.stringify(m).replace(/'/g, "&#39;");
+      const limitText = (m.maxEvents !== undefined && String(m.maxEvents).trim() !== "") ? `最多 ${m.maxEvents} 項` : "不限";
+      let statusBadge = `<span style="background:#64748b; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">已截止</span>`;
+      if (m.status === "開放中") {
+        statusBadge = `<span style="background:#16a34a; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">開放中</span>`;
+      } else if (m.status === "未開放") {
+        statusBadge = `<span style="background:#f59e0b; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">未開放</span>`;
+      }
+      html += `<tr>
+        <td style="text-align:left; font-weight:bold;">${m.meet}</td>
+        <td>${m.level}</td><td>${m.pool}</td><td>${m.meetDate}</td><td>${m.location}</td><td>${m.team}</td>
+        <td>${limitText}</td>
+        <td style="color:#dc2626; font-weight:bold;">${m.deadline}</td>
+        <td>${statusBadge}</td>
+        <td>
+          <button class="btn btn-sm" onclick='editSignupMeet(${safeJson})'>編輯</button>
+          <button class="btn btn-danger btn-sm" onclick="delSignupMeet(${m.row}, '${m.meet}')">刪除</button>
+        </td>
+      </tr>`;
+    });
+  }
+  document.getElementById("tbl-signup-meets").innerHTML = html + `</tbody>`;
+
+  const revSel = document.getElementById("sm-review-select");
+  const prevVal = revSel.value;
+  revSel.innerHTML = "";
+  meets.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.meet;
+    opt.textContent = `${m.meet} (${m.pool}｜${m.level}級)`;
+    revSel.appendChild(opt);
+  });
+  if ([...revSel.options].some(o => o.value === prevVal)) revSel.value = prevVal;
+  renderSignupSummaryTable();
+}
+
+function formatAllianceCategory(ageGroup, gender) {
+  const cleanAge = String(ageGroup || "").replace(/歲級$/g, "").replace(/歲/g, "").trim();
+  return `${cleanAge}${String(gender || "").trim()}`;
+}
+
+function renderSignupSummaryTable() {
+  const selectedMeet = document.getElementById("sm-review-select").value;
+  const activeSwimmers = sortRosterList((DATA.roster || []).filter(s => (s.status || "").trim() !== "離隊"));
+  const meetSignups = (DATA.signups || []).filter(x => x.meet === selectedMeet);
+
+  let html = `<thead><tr><th>參賽與否</th><th>選手姓名</th><th>性別</th><th>總統盃歲級</th><th>聯隊匯出組別</th><th>已勾選項目與秒數</th><th>最後更新時間</th></tr></thead><tbody>`;
+  if (!selectedMeet) {
+    html += `<tr><td colspan="7" style="color:#64748b;">請先建立或選擇賽事</td></tr>`;
+  } else {
+    activeSwimmers.forEach(s => {
+      const rec = meetSignups.find(x => x.name === s.name);
+      const isJoin = rec && rec.join === "Y";
+      const joinBadge = isJoin
+        ? `<span style="background:#16a34a; color:#fff; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:bold;">Y</span>`
+        : `<span style="background:#94a3b8; color:#fff; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:bold;">N</span>`;
+
+      let detailStr = "---";
+      if (isJoin && rec.items) {
+        const pairs = EVENTS
+          .filter(ev => rec.items[ev] && rec.items[ev].join === "Y")
+          .map(ev => {
+            const it = rec.items[ev];
+            const pbMeet = (it.pbMeet || "").trim();
+            const tDisplay = it.time || "無秒數";
+            if (isSpecialPbMeet(pbMeet)) {
+              return `<span class="special-pb-text">${ev} (${tDisplay} ${pbMeet})</span>`;
+            }
+            return pbMeet ? `${ev} (${tDisplay}｜${pbMeet})` : `${ev} (${tDisplay})`;
+          });
+        if (pairs.length > 0) detailStr = pairs.join("、");
+      }
+      const allianceCat = formatAllianceCategory(s.ageGroup, s.gender);
+
+      html += `<tr>
+        <td>${joinBadge}</td>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.gender}</td>
+        <td>${s.ageGroup}</td>
+        <td style="color:#1e3a8a; font-weight:bold;">${allianceCat}</td>
+        <td style="text-align:left; white-space:normal; max-width:380px;">${detailStr}</td>
+        <td>${rec ? rec.updatedAt : "---"}</td>
+      </tr>`;
+    });
+  }
+  document.getElementById("tbl-signup-summary").innerHTML = html + `</tbody>`;
+}
+
+async function confirmAndExportSignup() {
+  if (isSubmitting) return;
+  const selectedMeet = document.getElementById("sm-review-select").value;
+  if (!selectedMeet) return alert("請先選擇要彙整的賽事！");
+
+  const meetCfg = (DATA.signupMeets || []).find(m => m.meet === selectedMeet);
+  if (!meetCfg) return alert("找不到該賽事設定！");
+
+  const activeSwimmers = sortRosterList((DATA.roster || []).filter(s => (s.status || "").trim() !== "離隊"));
+  const meetSignups = (DATA.signups || []).filter(x => x.meet === selectedMeet && x.join === "Y");
+
+  const txtBlocks = [];
+  const dispatchItems = [];
+  const mYear = (String(selectedMeet).match(/^(20\d{2})/) || [])[1] || new Date().getFullYear();
+
+  activeSwimmers.forEach(s => {
+    const rec = meetSignups.find(x => x.name === s.name);
+    if (!rec || !rec.items) return;
+
+    const chosenEvents = EVENTS.filter(ev => rec.items[ev] && rec.items[ev].join === "Y");
+    if (chosenEvents.length === 0) return;
+
+    const allianceCat = formatAllianceCategory(s.ageGroup, s.gender);
+    const lines = [`${s.name} ${allianceCat}`];
+
+    chosenEvents.forEach(ev => {
+      const it = rec.items[ev];
+      const tVal = (it.time || "").trim();
+      const pbMeet = (it.pbMeet || "").trim();
+
+      if (isSpecialPbMeet(pbMeet)) {
+        lines.push(`${ev} ${tVal} ${pbMeet}`.replace(/\s+/g, " ").trim());
+      } else {
+        lines.push(tVal ? `${ev} ${tVal}` : `${ev}`);
+      }
+
+      dispatchItems.push({
+        meet: selectedMeet,
+        name: s.name,
+        pool: meetCfg.pool || "長池",
+        event: ev,
+        unit: meetCfg.team || "新竹市游泳代表隊",
+        year: mYear
+      });
+    });
+
+    txtBlocks.push(lines.join("\n"));
+  });
+
+  if (dispatchItems.length === 0) {
+    return alert("目前尚無任何選手勾選參賽（參賽與否 = Y 且有勾選項目），無法匯出！");
+  }
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}`;
+  const safeMeetName = selectedMeet.replace(/[\\/:*?"<>|]/g, "_");
+  const txtFileName = `${safeMeetName}_ISSNEHS_報名資料_${stamp}.txt`;
+  const txtContent = txtBlocks.join("\n\n") + "\n";
+
+  setProcessing(true, "正在寫入新賽事登錄表與產生聯隊報名檔...");
+  try {
+    const res = await callGas({
+      action: "confirmAndDispatchSignup",
+      meet: selectedMeet,
+      items: dispatchItems,
+      txtFileName
+    });
+
+    if (!res.ok) {
+      setProcessing(false);
+      return alert("寫入失敗：" + (res.error || "未知錯誤"));
+    }
+
+    const blob = new Blob([txtContent], { type: "text/plain;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = txtFileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+
+    await loadData();
+    setProcessing(false);
+    alert(`✅ 彙整確認完成！\n1. 已下載聯隊報名檔：${txtFileName}\n2. 已寫入「新賽事登錄表」共 ${res.added} 筆（略過重複 ${res.skipped} 筆）\n3. 已記錄至系統日誌`);
+  } catch (err) {
+    setProcessing(false);
+    alert("執行過程發生錯誤：" + err);
   } finally {
     setProcessing(false);
   }
